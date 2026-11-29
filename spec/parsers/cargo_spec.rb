@@ -22,6 +22,36 @@ describe Bibliothecary::Parsers::Cargo do
                                                                                              })
   end
 
+
+  it "parses Cargo.toml when a dependency section is omitted" do
+    without_dev_dependencies = <<~TOML
+      [package]
+      name = "demo-service"
+      version = "0.1.0"
+
+      [dependencies]
+      serde = "^1.0"
+    TOML
+    without_runtime_dependencies = <<~TOML
+      [package]
+      name = "demo-service"
+      version = "0.1.0"
+
+      [dev-dependencies]
+      tempfile = "3"
+    TOML
+
+    runtime_dependencies = described_class.parse_manifest(without_dev_dependencies).dependencies
+    development_dependencies = described_class.parse_manifest(without_runtime_dependencies).dependencies
+
+    expect(runtime_dependencies.map { |dependency| [dependency.name, dependency.requirement, dependency.type] }).to eq([
+      ["serde", "^1.0", "runtime"],
+    ])
+    expect(development_dependencies.map { |dependency| [dependency.name, dependency.requirement, dependency.type] }).to eq([
+      ["tempfile", "3", "development"],
+    ])
+  end
+
   it "parses dependencies from Cargo.lock" do
     result = described_class.analyse_contents("Cargo.lock", load_fixture("Cargo.lock"))
     expect(result).to include({

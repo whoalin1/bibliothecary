@@ -28,7 +28,7 @@ module Bibliothecary
 
         parsed_dependencies = []
 
-        manifest.fetch_values("dependencies", "dev-dependencies").each_with_index do |deps, index|
+        manifest.fetch_values("dependencies", "dev-dependencies") { {} }.each_with_index do |deps, index|
           parsed_dependencies << deps.map do |name, requirement|
             if requirement.respond_to?(:fetch)
               requirement = requirement["version"] or next
