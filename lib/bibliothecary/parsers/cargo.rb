@@ -30,13 +30,25 @@ module Bibliothecary
 
         manifest.fetch_values("dependencies", "dev-dependencies") { {} }.each_with_index do |deps, index|
           parsed_dependencies << deps.map do |name, requirement|
+            dependency_name = name
+            original_name = nil
+            local = nil
+            optional = nil
+
             if requirement.respond_to?(:fetch)
-              requirement = requirement["version"] or next
+              dependency_name = requirement["package"] || name
+              original_name = name if dependency_name != name
+              local = true if requirement.key?("path")
+              optional = requirement["optional"]
+              requirement = requirement["version"]
             end
 
             Dependency.new(
-              name: name,
+              name: dependency_name,
               requirement: requirement,
+              original_name: original_name,
+              local: local,
+              optional: optional,
               type: index.zero? ? "runtime" : "development",
               source: options.fetch(:filename, nil),
               platform: platform_name
